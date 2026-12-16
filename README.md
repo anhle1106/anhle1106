@@ -2,41 +2,52 @@
 
 **DevOps / Infrastructure Engineer** · Hanoi, Vietnam · [leanh9331@gmail.com](mailto:leanh9331@gmail.com)
 
-Focused on production **Kubernetes HA**, **GitOps (ArgoCD / Argo Rollouts)**, **Zero-Trust Security (Vault, Kyverno, NetworkPolicy)**, **AWS Serverless IaC (Terraform)**, and **Full-Stack Observability & AIOps**.
+Specializing in **Kubernetes HA**, **GitOps (ArgoCD / Argo Rollouts)**, **Zero-Trust Security (Vault HA, Kyverno, NetworkPolicy)**, **Terraform AWS Serverless**, and **Observability & AIOps**.
 
 ---
 
-## Featured Infrastructure & Engineering Work
+## Architecture & Design Decisions
 
-### 1. [k3s-gitops-vault-infra-template](https://github.com/anhle1106/k3s-gitops-vault-infra-template)
-Production-oriented Kubernetes GitOps & Zero-Trust infrastructure template designed for multi-tenant workloads (**20+ services**).
-- **Cluster & Delivery:** K8s HA (3 control-plane, 5 workers), ArgoCD (App-of-Apps, Image Updater), Argo Rollouts (Canary + metric auto-rollback), KEDA, Descheduler, Longhorn.
-- **Defense-in-Depth Security:** 3-replica `cloudflared` (outbound QUIC), default-deny `NetworkPolicy`, least-privilege RBAC (`automountServiceAccountToken: false`), Kyverno admission guardrails, multi-stage non-root Alpine containers.
-- **Secrets & Disaster Recovery:** HashiCorp Vault HA (3-node Raft, K8s Auth `TokenReview`, KV v2 rollback), ESO, BWS Auto-Unseal, Vault Raft snapshots (2x/day to R2), and compliant MongoDB DR via a non-voting Hidden Secondary (`votes: 0`, Oplog) to an isolated on-prem backup server.
-- **Observability & AIOps:** Grafana Beyla (eBPF), Vector, VictoriaMetrics, Grafana, Loki, Tempo (trace-to-log correlation), Blackbox Exporter, and AI-assisted incident triage (Claude/MCP reading PII-sanitized logs → Slack).
+> *Rather than repeating my CV, this profile highlights **why** specific architectural trade-offs were chosen and how production failures are diagnosed.*
 
-### 2. AWS Serverless & Hybrid Observability Platform
-100% Terraform-provisioned AWS Serverless architecture for multi-service workloads.
-- **Zero-NAT VPC & Compute:** Multi-tier VPC using PrivateLink / VPC Endpoints (`Lambda`, `SQS`, `Secrets Manager`, `Bedrock`, `X-Ray`, `EventBridge`, `DynamoDB`); 5 NestJS microservices on AWS Lambda (LWA) behind API Gateway HTTP v2 (`JWT RS256` + `AWS KMS RSA-PSS`).
-- **CI/CD & FinOps:** Self-hosted GitLab Runners with IaC quality gates (`tflint`, `Trivy`, `pre-commit`), Amazon ECR atomic updates, AWS Budgets Cost Circuit Breaker, and DLQ alarms.
-- **Hybrid Observability:** AWS X-Ray + structured JSON logging (`traceId` / `correlationId`) streamed via CloudWatch → Kinesis Data Firehose (S3 DLQ) → Splunk Enterprise HEC (EC2 + Caddy TLS) & CIM/SPL trace-waterfall dashboards.
-
----
-
-## Core Technical Stack
-
-| Domain | Technologies |
+| System | Design Decision & Trade-Off |
 | :--- | :--- |
-| **IaC & Linux** | Terraform (Modules, Remote State, `tflint`), Linux (Ubuntu/Alpine, `systemd`, `cgroups`), Bash, Python |
-| **Containers & K8s** | Kubernetes (HA, RBAC, NetworkPolicy, Kustomize, KEDA, Longhorn), Docker; *Familiar: Helm (values & rollback)* |
-| **CI/CD & GitOps** | GitHub Actions, GitLab CI/CD (Self-hosted Runner), ArgoCD, Argo Rollouts, GHCR, Amazon ECR |
-| **Cloud & Edge** | AWS (Lambda/LWA, API Gateway HTTP v2, PrivateLink, SQS/DLQ, EventBridge, Firehose, Bedrock, KMS, DynamoDB), Cloudflare Tunnel, DNS |
-| **Observability & AIOps** | Splunk Enterprise (HEC, CIM, SPL), VictoriaMetrics, Grafana, Loki, Tempo (OTel), Grafana Beyla (eBPF), Vector, AWS X-Ray; MCP & AI-Assisted Triage |
-| **Security & Data** | HashiCorp Vault, ESO, Kyverno, Trivy, Gitleaks · MongoDB (ReplicaSet), Redis, Redpanda |
+| **Multi-Tenant K8s Fleet** | Chose **K8s HA + Kustomize overlays + ArgoCD ApplicationSet** over Docker Swarm/Compose to enforce per-tenant isolation (default-deny `NetworkPolicy`, `LimitRange`, Vault/ESO RBAC) and **Canary auto-rollback** across 20+ services. |
+| **Token-Free Secrets & DR** | Paired **HashiCorp Vault (3-node Raft)** with **K8s Auth (`TokenReview`)** and **BWS Auto-Unseal**. Vault snapshots (2x/day) go offsite to **Cloudflare R2**, while patient-data **MongoDB DR** uses a **non-voting Hidden Secondary (`votes: 0`, Oplog)** syncing to an **isolated on-prem backup server** for in-country data residency. |
+| **Zero-NAT AWS & Splunk** | Replaced AWS NAT Gateways with **PrivateLink / VPC Endpoints** (`Lambda`, `SQS`, `Bedrock`, `X-Ray`, `DynamoDB`). Streamed CloudWatch logs via **Kinesis Firehose (S3 DLQ)** to **Splunk Enterprise HEC (EC2 + Caddy TLS)** for SPL trace-waterfall analysis, while keeping on-prem 20+ services on **VictoriaMetrics + Loki + Beyla (eBPF)** for cost efficiency. |
 
 ---
 
-## Certifications & Languages
+## Production Incident Case Studies (Blameless SRE Notes)
 
-- **Anthropic – Claude Certified Architect - Foundations** (Dec 2026 – Dec 2027)
-- **Japanese:** JLPT N4 · **English:** Aptis ESOL B2 (CEFR)
+1. **Kyverno Webhook Deadlock & Node Skew (`etcd` / Rancher):**
+   - **Symptom:** API server returned `503` on control-plane restart; `rancher` lost leader election.
+   - **Root Cause:** `validate.kyverno.svc-fail` (`failurePolicy: Fail`) blocked CRD updates before the Kyverno pod was ready; combined with CPU skew (`load ~14.8`) causing `etcd` request timeouts.
+   - **Fix & Guardrail:** Relaxed non-critical admission rules to `failurePolicy: Ignore` and deployed **Descheduler (`*/5 * * * *`)** + `podAntiAffinity` across `cloudflared` and `vault` replicas.
+2. **Post-Restart Sealed-Vault ESO Sync Failure:**
+   - **Symptom:** Newly rolled-out pods did not receive updated environment variables.
+   - **Root Cause:** Traced `Pod envFrom → Secret → ExternalSecret (SecretSyncedError) → Vault status (Sealed: true)` after node/pod restart.
+   - **Fix & Guardrail:** Engineered automated **BWS Auto-Unseal** so Vault unseals immediately on restart, and used **Vault KV v2 rollback** for instant config recovery.
+3. **Canary Dependency Crash & Monitoring OOMKills:**
+   - **Symptom:** Canary pod entered `CrashLoopBackOff` (`ERR_MODULE_NOT_FOUND: xlsx` after CVE removal); `victoria-metrics` hit cgroup OOM (~512Mi).
+   - **Fix & Guardrail:** Stable traffic remained unaffected thanks to **Argo Rollouts Canary**. Migrated `xlsx` → `exceljs`, added `ci:check` (ESM import smoke gate) + unit tests before image build, and right-sized monitoring limits.
+
+---
+
+## Repository Navigation
+
+- **[k3s-gitops-vault-infra-template](https://github.com/anhle1106/k3s-gitops-vault-infra-template)** — Sanitized GitOps & Zero-Trust K8s infrastructure template:
+  - [Architecture Diagram & Tree (`Readme.md`)](https://github.com/anhle1106/k3s-gitops-vault-infra-template/blob/main/Readme.md)
+  - [ArgoCD App-of-Apps & Image Updater (`k8s/argocd/`)](https://github.com/anhle1106/k3s-gitops-vault-infra-template/tree/main/k8s/argocd)
+  - [Vault Raft Backup CronJob (`k8s/infrastructure/vault-backup/`)](https://github.com/anhle1106/k3s-gitops-vault-infra-template/tree/main/k8s/infrastructure/vault-backup)
+  - [Auto-Unseal & DR Runbooks (`scripts/`)](https://github.com/anhle1106/k3s-gitops-vault-infra-template/tree/main/scripts)
+
+---
+
+## Core Technical Stack & Certifications
+
+- **IaC & Linux:** Terraform (`tflint`, `Trivy`, `pre-commit`), Linux (`Ubuntu/Alpine`, `systemd`, `cgroups`), Bash, Python
+- **Containers & GitOps:** Kubernetes (HA, RBAC, NetworkPolicy, Kustomize, KEDA, Longhorn), Docker, GitHub Actions, GitLab CI/CD (Self-hosted Runner), ArgoCD, Argo Rollouts, *Familiar: Helm*
+- **Cloud & Observability:** AWS (Lambda/LWA, API Gateway HTTP v2, PrivateLink, SQS/DLQ, EventBridge, Firehose, Bedrock, KMS, DynamoDB), Cloudflare Tunnel, Splunk (HEC, CIM, SPL), VictoriaMetrics, Grafana, Loki, Tempo, Grafana Beyla (eBPF), Vector, X-Ray
+- **Security & AIOps:** HashiCorp Vault, ESO, Kyverno, Trivy, Gitleaks · MCP, Tool Use, Context/PII Guardrails, AI-Assisted SRE Triage
+- **Certifications & Languages:** **Anthropic – Claude Certified Architect - Foundations** (Dec 2026 – Dec 2027) · Japanese (JLPT N4) · English (Aptis ESOL B2)
