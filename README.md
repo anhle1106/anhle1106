@@ -47,11 +47,11 @@ Specializing in **Kubernetes HA**, **GitOps (ArgoCD / Argo Rollouts)**, **Zero-T
 
 ## Repository Navigation
 
-- **[k3s-gitops-vault-infra-template](https://github.com/anhle1106/k3s-gitops-vault-infra-template)** — Sanitized GitOps & Zero-Trust K8s infrastructure template:
-  - [Architecture Diagram & Tree (`Readme.md`)](https://github.com/anhle1106/k3s-gitops-vault-infra-template/blob/main/Readme.md)
-  - [ArgoCD App-of-Apps & Image Updater (`k8s/argocd/`)](https://github.com/anhle1106/k3s-gitops-vault-infra-template/tree/main/k8s/argocd)
-  - [Vault Raft Backup CronJob (`k8s/infrastructure/vault-backup/`)](https://github.com/anhle1106/k3s-gitops-vault-infra-template/tree/main/k8s/infrastructure/vault-backup)
-  - [Auto-Unseal & DR Runbooks (`scripts/`)](https://github.com/anhle1106/k3s-gitops-vault-infra-template/tree/main/scripts)
+- **[k8s-gitops-vault-infra-template](https://github.com/anhle1106/k8s-gitops-vault-infra-template)** — Sanitized GitOps & Zero-Trust K8s infrastructure template:
+  - [Architecture Diagram & Tree (`Readme.md`)](https://github.com/anhle1106/k8s-gitops-vault-infra-template/blob/main/Readme.md)
+  - [ArgoCD App-of-Apps & Image Updater (`k8s/argocd/`)](https://github.com/anhle1106/k8s-gitops-vault-infra-template/tree/main/k8s/argocd)
+  - [Vault Raft Backup CronJob (`k8s/infrastructure/vault-backup/`)](https://github.com/anhle1106/k8s-gitops-vault-infra-template/tree/main/k8s/infrastructure/vault-backup)
+  - [Auto-Unseal & DR Runbooks (`scripts/`)](https://github.com/anhle1106/k8s-gitops-vault-infra-template/tree/main/scripts)
 
 ---
 
