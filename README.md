@@ -21,8 +21,6 @@ Specializing in **Kubernetes HA**, **GitOps (ArgoCD / Argo Rollouts)**, **Zero-T
 
 ## Architecture & Design Decisions
 
-> *Rather than repeating my CV, this profile highlights **why** specific architectural trade-offs were chosen and how production failures are diagnosed.*
-
 | System | Design Decision & Trade-Off |
 | :--- | :--- |
 | **Multi-Tenant K8s Fleet** | Chose **K8s HA + Kustomize overlays + ArgoCD ApplicationSet** over Docker Swarm/Compose to enforce per-tenant isolation (default-deny `NetworkPolicy`, `LimitRange`, Vault/ESO RBAC) and **Canary auto-rollback** across 20+ services. |
