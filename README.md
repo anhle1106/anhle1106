@@ -4,6 +4,19 @@
 
 Specializing in **Kubernetes HA**, **GitOps (ArgoCD / Argo Rollouts)**, **Zero-Trust Security (Vault HA, Kyverno, NetworkPolicy)**, **Terraform AWS Serverless**, and **Observability & AIOps**.
 
+<p>
+  <img src="https://img.shields.io/badge/Kubernetes-0F172A?style=flat-square&logo=kubernetes&logoColor=326CE5" alt="Kubernetes" />
+  <img src="https://img.shields.io/badge/Terraform-0F172A?style=flat-square&logo=terraform&logoColor=7B42BC" alt="Terraform" />
+  <img src="https://img.shields.io/badge/ArgoCD-0F172A?style=flat-square&logo=argo&logoColor=EF7B4D" alt="ArgoCD" />
+  <img src="https://img.shields.io/badge/Vault-0F172A?style=flat-square&logo=vault&logoColor=FFEC6E" alt="HashiCorp Vault" />
+  <img src="https://img.shields.io/badge/Docker-0F172A?style=flat-square&logo=docker&logoColor=2496ED" alt="Docker" />
+  <img src="https://img.shields.io/badge/AWS-0F172A?style=flat-square&logo=amazonwebservices&logoColor=FF9900" alt="AWS" />
+  <img src="https://img.shields.io/badge/Cloudflare-0F172A?style=flat-square&logo=cloudflare&logoColor=F38020" alt="Cloudflare" />
+  <img src="https://img.shields.io/badge/Grafana-0F172A?style=flat-square&logo=grafana&logoColor=F46800" alt="Grafana" />
+  <img src="https://img.shields.io/badge/Splunk-0F172A?style=flat-square&logo=splunk&logoColor=65A637" alt="Splunk" />
+  <img src="https://img.shields.io/badge/Anthropic_Claude-0F172A?style=flat-square&logo=anthropic&logoColor=D97757" alt="Anthropic Claude" />
+</p>
+
 ---
 
 ## Architecture & Design Decisions
